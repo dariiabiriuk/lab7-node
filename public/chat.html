@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>SSE Chat</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 20px auto; }
+        #chat-box { border: 1px solid #ccc; height: 300px; overflow-y: scroll; padding: 10px; margin-bottom: 10px; background: #f9f9f9; }
+        .msg { margin-bottom: 5px; padding: 5px; border-radius: 5px; background: white; border-bottom: 1px solid #eee; }
+        .timestamp { font-size: 0.8em; color: #888; margin-right: 5px; }
+        .username { font-weight: bold; margin-right: 5px; }
+        input { padding: 8px; margin-right: 5px; }
+    </style>
+</head>
+<body>
+    <h2>SSE Чат</h2>
+    
+    <div id="setup">
+        <label>Введіть ім'я: <input type="text" id="username" placeholder="User1"></label>
+    </div>
+    <br>
+    
+    <div id="chat-box"></div>
+
+    <div style="display: flex;">
+        <input type="text" id="message" placeholder="Введіть повідомлення..." style="flex-grow: 1;">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const usernameInput = document.getElementById('username');
+        const messageInput = document.getElementById('message');
+
+        const eventSource = new EventSource('/events');
+
+        eventSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            displayMessage(data);
+        };
+
+        eventSource.onerror = function() {
+            console.error("EventSource failed.");
+        };
+
+        function displayMessage(data) {
+            const div = document.createElement('div');
+            div.className = 'msg';
+            div.innerHTML = `
+                <span class="timestamp">[${data.time}]</span>
+                <span class="username" style="color: ${data.color}">${data.username}:</span>
+                <span>${data.text}</span>
+            `;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const username = usernameInput.value;
+            const message = messageInput.value;
+
+            if (!username || !message) return alert("Введіть ім'я та повідомлення");
+
+            await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, message })
+            });
+
+            messageInput.value = '';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Crypto Exchange</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; text-align: center; margin-top: 50px; background: #f0f2f5; }
+        .card { background: white; display: inline-block; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 300px; }
+        h1 { color: #333; }
+        .price-box { font-size: 2em; color: #2196F3; margin: 20px 0; font-weight: bold; }
+        .balance-info { text-align: left; margin: 20px 0; padding: 10px; background: #eee; border-radius: 5px; }
+        button { padding: 10px 20px; border: none; cursor: pointer; border-radius: 5px; font-size: 1em; color: white; margin: 5px; }
+        .btn-buy { background-color: #4CAF50; }
+        .btn-sell { background-color: #f44336; }
+        button:hover { opacity: 0.9; }
+        button:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Крипто Біржа</h1>
+        
+        <div>Поточний курс (Coin/USD):</div>
+        <div class="price-box" id="price">...</div>
+
+        <div class="balance-info">
+            <div>💵 Баланс: <span id="usd-balance">0</span> USD</div>
+            <div>🪙 Крипта: <span id="crypto-balance">0</span> Coins</div>
+        </div>
+
+        <div>
+            <button class="btn-buy" onclick="trade('buy')">Buy (1 Coin)</button>
+            <button class="btn-sell" onclick="trade('sell')">Sell (1 Coin)</button>
+        </div>
+    </div>
+
+    <script>
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+        const priceEl = document.getElementById('price');
+        const usdEl = document.getElementById('usd-balance');
+        const cryptoEl = document.getElementById('crypto-balance');
+
+        ws.onopen = () => {
+            console.log("Connected to Exchange Server");
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'price_update') {
+                priceEl.innerText = `$${data.price}`;
+            } else if (data.type === 'balance_update') {
+                usdEl.innerText = data.usd;
+                cryptoEl.innerText = data.crypto;
+            }
+        };
+
+        function trade(action) {
+            ws.send(JSON.stringify({ action: action }));
+        }
+    </script>
+</body>
+</html>
